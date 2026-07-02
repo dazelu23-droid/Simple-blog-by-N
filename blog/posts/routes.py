@@ -10,6 +10,7 @@ from models import (
     truncate_preview,
     update_post,
 )
+from profanity import PROFANITY_MESSAGE, contains_profanity
 from sanitize import is_body_empty, looks_like_html, render_post_body, sanitize_html, strip_html
 
 posts_bp = Blueprint("posts", __name__)
@@ -27,6 +28,8 @@ def validate_post(title, body):
         errors.append("Body cannot be empty.")
     elif len(body) > 20000:
         errors.append("Body must be at most 20000 characters.")
+    if contains_profanity(title) or contains_profanity(strip_html(body)):
+        errors.append(PROFANITY_MESSAGE)
     return errors, title, body
 
 

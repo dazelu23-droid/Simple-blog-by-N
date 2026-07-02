@@ -41,7 +41,7 @@ function Ensure-CloudflareLogin {
 
     Write-Host ""
     Write-Host "Cloudflare login required (one-time)."
-    Write-Host "A login link will appear below — open it and click Allow."
+    Write-Host "A login link will appear below - open it and click Allow."
     Write-Host ""
 
     $loginOut = & npx wrangler login --browser=false 2>&1 | Tee-Object -Variable loginLines

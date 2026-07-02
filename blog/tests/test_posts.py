@@ -66,6 +66,17 @@ def test_validation_errors(auth_client):
     assert resp.status_code == 400
 
 
+def test_profanity_rejected_in_post(auth_client):
+    csrf = _csrf(auth_client, "/new")
+    resp = auth_client.post("/new", data={
+        "title": "Bad title with shit",
+        "body": "Clean body text here.",
+        "csrf_token": csrf,
+    })
+    assert resp.status_code == 400
+    assert b"inappropriate language" in resp.data
+
+
 def test_unknown_post_404(client):
     resp = client.get("/post/99999")
     assert resp.status_code == 404

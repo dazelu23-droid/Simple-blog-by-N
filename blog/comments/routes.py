@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request, session
 
 from csrf import csrf_protect
 from models import create_comment, get_post
+from profanity import PROFANITY_MESSAGE, contains_profanity
 
 comments_bp = Blueprint("comments", __name__)
 
@@ -25,5 +26,7 @@ def add_comment(post_id):
         return jsonify({"ok": False, "error": "Comment cannot be empty."}), 400
     if len(text) > 2000:
         return jsonify({"ok": False, "error": "Comment must be at most 2000 characters."}), 400
+    if contains_profanity(text):
+        return jsonify({"ok": False, "error": PROFANITY_MESSAGE}), 400
     comment = create_comment(post_id, session["user_id"], text)
     return jsonify({"ok": True, "comment": comment}), 201

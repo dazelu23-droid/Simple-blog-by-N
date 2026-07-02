@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { html, raw } from "hono/html";
 import { isBodyEmpty, looksLikeHtml, renderPostBody, sanitizeHtml, stripHtml } from "./sanitize.js";
+import { PROFANITY_MESSAGE, containsProfanity } from "./profanity.js";
 
 const app = new Hono();
 
@@ -593,6 +594,9 @@ app.post("/new", async (c) => {
   const body = sanitizeHtml(rawBody);
   if (!title || isBodyEmpty(body)) return c.text("Validation error", 400);
   if (stripHtml(body).length > 20000) return c.text("Validation error", 400);
+  if (containsProfanity(title) || containsProfanity(stripHtml(body))) {
+    return c.text(PROFANITY_MESSAGE, 400);
+  }
   const r = await c.env.DB.prepare("INSERT INTO posts (author_id, title, body) VALUES (?, ?, ?)")
     .bind(session.user_id, title, body).run();
   return c.redirect(`/post/${r.meta.last_row_id}`, 302);
@@ -632,6 +636,7 @@ app.post("/api/post/:id/comment", async (c) => {
   const text = body.trim();
   if (!text) return c.json({ ok: false, error: "Comment cannot be empty." }, 400);
   if (text.length > 2000) return c.json({ ok: false, error: "Comment must be at most 2000 characters." }, 400);
+  if (containsProfanity(text)) return c.json({ ok: false, error: PROFANITY_MESSAGE }, 400);
   const r = await c.env.DB.prepare("INSERT INTO comments (post_id, user_id, body) VALUES (?, ?, ?)")
     .bind(id, session.user_id, text).run();
   const comment = await c.env.DB.prepare(
@@ -692,6 +697,9 @@ app.post("/edit/:id", async (c) => {
   const title = String(fd.title || "").trim();
   const body = String(fd.body || "").trim();
   if (!title || !body) return c.text("Validation error", 400);
+  if (containsProfanity(title) || containsProfanity(stripHtml(body))) {
+    return c.text(PROFANITY_MESSAGE, 400);
+  }
   await c.env.DB.prepare("UPDATE posts SET title = ?, body = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
     .bind(title, body, post.id).run();
   return c.redirect(`/post/${post.id}`, 302);

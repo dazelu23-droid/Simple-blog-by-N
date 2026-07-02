@@ -35,6 +35,20 @@ def test_comment_empty_400(auth_client):
     assert resp.status_code == 400
 
 
+def test_comment_profanity_400(auth_client):
+    post_id = _create_post(auth_client)
+    csrf = _api_csrf(auth_client, post_id)
+    resp = auth_client.post(
+        f"/api/post/{post_id}/comment",
+        json={"body": "This is fucking awful"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert resp.status_code == 400
+    data = resp.get_json()
+    assert data["ok"] is False
+    assert "inappropriate language" in data["error"]
+
+
 def test_comment_not_found(auth_client):
     csrf = _csrf(auth_client, "/")
     resp = auth_client.post(
